@@ -1,4 +1,4 @@
-import {Stage} from "/scene.js";
+import {ProjectedStage} from "/projected-stage.js";
 const $=s=>document.querySelector(s),esc=x=>String(x??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 let state,stage,map,selected=null,currentOffice=null,submit=null;
 const layouts=[["workplace","Workplace suite"],["studio","Studio suite"],["library","Library suite"],["meeting","Meeting suite"],["laboratory","Laboratory suite"],["open","Radial suite"],["training","Performance suite"],["seminar","Seminar suite"]];
@@ -65,5 +65,5 @@ document.addEventListener("click",async e=>{
 $("#newOffice").onclick=$("#newOfficeSide").onclick=()=>editOffice();
 $("#queue").onclick=queue;$("#settings").onclick=editSettings;$("#backCity").onclick=city;
 $("#home").onclick=()=>stage?.home();$("#zoomIn").onclick=()=>stage?.zoom(.72);$("#zoomOut").onclick=()=>stage?.zoom(1.4);
-(async()=>{try{await refresh();stage=new Stage($("#scene"),r=>{selected=r;renderBuilding()});map=await stage.loadMap();$("#landmarks").innerHTML=map.landmarks.map(l=>`<button data-landmark="${esc(l.id)}">${esc(l.name)}</button>`).join("");$("#maplabel").textContent=`ASTANA · ${map.buildings.length.toLocaleString()} MAPPED FOOTPRINTS`;}
+(async()=>{try{await refresh();stage=new ProjectedStage($("#scene"),r=>{selected=r;renderBuilding()});$(".under").textContent="Drag to orbit · Shift/right drag to pan · Wheel or +/− to zoom";map=await stage.loadMap();$("#landmarks").innerHTML=[...new Map([...map.landmarks].sort((a,b)=>(map.buildings.find(x=>x.id===a.id)?.height||0)-(map.buildings.find(x=>x.id===b.id)?.height||0)).map(l=>[l.name,l])).values()].map(l=>`<button data-landmark="${esc(l.id)}">${esc(l.name)}</button>`).join("");$("#maplabel").textContent=`ASTANA · ${map.buildings.length.toLocaleString()} MAPPED FOOTPRINTS`;}
 catch(e){toast("Map unavailable: "+e.message);$("#maplabel").textContent="3D map unavailable"}setInterval(()=>refresh().catch(()=>{}),5000)})();

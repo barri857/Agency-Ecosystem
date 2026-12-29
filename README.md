@@ -6,9 +6,9 @@ A local-first, interactive 3D workspace template for organizing your own AI-assi
 
 ## [Open the live interactive demo](https://barri857.github.io/Agency-Ecosystem/)
 
-Try the real geographic map, navigate the office suite, add roles and tasks, approve scope, submit a fictional result, and accept it in the browser. No downloads, server, account, or payment required. WebGL2 enables the original 3D scene; browsers without it receive an interactive compatibility map and an illustrative suite plan. Demo changes stay in browser storage; reset the sample whenever you like. Do not enter sensitive data. No AI agents, credentials, or external connections are exposed; use the local edition below for actual authorized work. The deployed static source is in the [gh-pages branch](https://github.com/barri857/Agency-Ecosystem/tree/gh-pages).
+Try the real geographic map, navigate the office suite, add roles and tasks, approve scope, submit a fictional result, and accept it in the browser. No downloads, server, account, or payment required. The city uses the original-style interactive projected architectural renderer, including detailed Expo and Khan Shatyr forms. WebGL2 is optional for 3D office interiors; browsers without it receive an illustrative suite plan. Demo changes stay in browser storage; reset the sample whenever you like. Do not enter sensitive data. No AI agents, credentials, or external connections are exposed; use the local edition below for actual authorized work. The deployed static source is in the [gh-pages branch](https://github.com/barri857/Agency-Ecosystem/tree/gh-pages).
 
-- 6,685 geographic building footprints, streets, green areas, water, trees and selected reference-informed silhouettes.
+- 6,740 geographic and source-modeled building records (405 architectural references), streets, green areas, water, trees and selected reference-informed silhouettes.
 - Eight reusable 3D office layouts: workplace, studio, library, meeting, laboratory, open-plan, training and seminar.
 - User-defined offices, roles and tasks, with explicit approval gates and dependencies.
 - A durable local task register, worker claims and leases, progress records, results and owner review.
@@ -16,7 +16,7 @@ Try the real geographic map, navigate the office suite, add roles and tasks, app
 
 ## Quick start
 
-Requirements: Git, Node.js 20 or newer, and a modern browser with WebGL2. A runtime Internet connection, npm package installation, external AI provider or API key is not required to use the local interface.
+Requirements: Git, Node.js 20 or newer, and a modern browser. WebGL2 is optional for 3D interiors. A runtime Internet connection, npm package installation, external AI provider or API key is not required to use the local interface.
 
 ```sh
 git clone https://github.com/barri857/Agency-Ecosystem.git
@@ -80,4 +80,4 @@ The original application code is distributed under the [MIT License](LICENSE). M
 
 Geographic data: (c) [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), derived database under [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/). Also contains modified Copernicus Sentinel data (2026), acknowledged in [DATA-NOTICE.md](DATA-NOTICE.md). Three.js 0.180.0 is bundled under its own [MIT notice](public/vendor/three/LICENSE).
 
-The city is a source-informed geographic visualization, not a survey, cadastral system, live map service or certified architectural model. Building heights, facade details and interiors are approximate; the reusable interiors are not actual surveyed floor plans. No original owner records, private documents, developer renders or proprietary reference photos are included.
+The [public architecture source notes](ARCHITECTURE-SOURCES.md) document selected references and limitations. The city is a source-informed geographic visualization, not a survey, cadastral system, live map service or certified architectural model. Building heights, facade details and interiors are approximate; the reusable interiors are not actual surveyed floor plans. No original owner records, private documents, developer renders or proprietary reference photos are included.

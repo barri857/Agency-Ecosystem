@@ -59,7 +59,7 @@ export class Stage{
  pick(e){const r=this.canvas.getBoundingClientRect();this.mouse.set((e.clientX-r.left)/r.width*2-1,-(e.clientY-r.top)/r.height*2+1);this.ray.setFromCamera(this.mouse,this.camera);if(this.mode==="city"&&this.buildingMesh){const hit=this.ray.intersectObject(this.buildingMesh,false)[0];if(hit){const id=this.triangleIds[hit.faceIndex];let r=this.map.buildings.find(b=>b.id===id);if(r){this.highlight(r);this.onSelect?.(r)}}}}
  highlight(r){if(this.selection){this.city.remove(this.selection);cleanup(this.selection)}const pts=points(r.outer).map(p=>v(p.x,r.height+.4,p.y));if(pts.length){pts.push(pts[0]);this.selection=new T.Line(new T.BufferGeometry().setFromPoints(pts),new T.LineBasicMaterial({color:0xf1c879,linewidth:2}));this.city.add(this.selection);this.render()}}
  async loadMap(){
-  [this.map,this.suites]=await Promise.all(["/map-data.json","/suite-geometry.json"].map(url=>fetch(url).then(r=>{if(!r.ok)throw Error("Geometry unavailable");return r.json()})));
+  [this.map,this.suites]=await Promise.all(["./map-data.json","./suite-geometry.json"].map(url=>fetch(url).then(r=>{if(!r.ok)throw Error("Geometry unavailable");return r.json()})));
   const s=this.city=new T.Scene();s.background=color("#172732");this.light(s);
   const ground=new T.Mesh(new T.PlaneGeometry(85000,85000),mat("#35504d"));ground.rotation.x=-Math.PI/2;ground.position.y=-.3;s.add(ground);
   const ab=batch();for(const r of this.map.areas){drawTop(ab,r.pts,r.holes||[],r.type==='water-observed'?.09:r.type==='mapped-basin'?.025:.06,color(({'water-observed':'#406777','mapped-basin':'#3c554f',water:"#406777",grass:"#425c4c",wetland:"#475f55",parking:"#46565b",construction:"#5c655b"})[r.type]||"#405755"),null)}s.add(buildMesh(ab));

@@ -2,7 +2,8 @@
 const http=require("node:http"),fs=require("node:fs"),path=require("node:path"),crypto=require("node:crypto");
 const root=__dirname,publicDir=path.join(root,"public"),dataDir=path.resolve(process.env.AGENCY_DATA_DIR||path.join(root,".workspace")),store=path.join(dataDir,"workspace.json");
 const host="127.0.0.1",port=Number(process.env.AGENCY_PORT||8847);
-const allowed=new Map([["/","index.html"],["/index.html","index.html"],["/style.css","style.css"],["/app.js","app.js"],["/scene.js","scene.js"],["/map-data.json","map-data.json"],["/suite-geometry.json","suite-geometry.json"],["/vendor/three/three.module.js","vendor/three/three.module.js"],["/vendor/three/three.core.js","vendor/three/three.core.js"],["/vendor/three/LICENSE","vendor/three/LICENSE"]]);
+const allowed=new Map([["/","index.html"],["/index.html","index.html"],["/style.css","style.css"],["/app.js","app.js"],["/scene.js","scene.js"],["/projected-stage.js","projected-stage.js"],["/plan-stage.js","plan-stage.js"],["/public-facade.js","public-facade.js"],["/map-data.json","map-data.json"],["/suite-geometry.json","suite-geometry.json"],["/vendor/three/three.module.js","vendor/three/three.module.js"],["/vendor/three/three.core.js","vendor/three/three.core.js"],["/vendor/three/LICENSE","vendor/three/LICENSE"]]);
+const mappedIds=new Set(JSON.parse(fs.readFileSync(path.join(publicDir,"map-data.json"),"utf8")).buildings.map(b=>b.id));
 const layouts=new Set(["workplace","studio","library","meeting","laboratory","open","training","seminar"]);
 const statuses=new Set(["Queued","Dispatched","In progress","Review","Blocked","Done"]);
 let state={version:1,revision:0,ownerLabel:"Owner / CEO",coordinatorLabel:"Coordinator",offices:[],tasks:[],events:[],updatedAt:null};
@@ -44,7 +45,7 @@ async function api(req,res,u){
  if(u.pathname==="/api/offices"){
   let o=b.id?byId(state.offices,b.id):{id:crypto.randomUUID(),createdAt:now()};
   if(!layouts.has(b.layout))fail("Unknown layout");
-  if(b.buildingId!==null&&b.buildingId!==undefined&&(typeof b.buildingId!=="string"||!/^([wr]?\d{1,20})(-part\d{1,3})?$/.test(b.buildingId)))fail("Unknown geometry key");
+  if(b.buildingId!==null&&b.buildingId!==undefined&&(typeof b.buildingId!=="string"||!mappedIds.has(b.buildingId)))fail("Unknown geometry key");
   if(b.roles&&(!Array.isArray(b.roles)||b.roles.length>40))fail("Invalid roles");
   Object.assign(o,{name:exact(b.name,80),layout:b.layout,buildingId:b.buildingId||null,roles:[...new Set((b.roles||[]).map(x=>exact(x,80)))],updatedAt:now()});
   if(!b.id)state.offices.push(o);save();return out(res,200,{office:o,state:publicState()})
