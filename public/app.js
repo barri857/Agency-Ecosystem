@@ -30,15 +30,15 @@ function renderBuilding(){
 function activeOffice(){return state.offices.find(o=>o.id===currentOffice)||state.offices.find(o=>o.presetId===currentPreset?.id)}
 function renderOffice(){
  const p=currentPreset,o=activeOffice();if(!p&&!o){city();return}
- $("#officeTitle").textContent=o?.name||p?.label||"Available office";$("#officeDesc").textContent=o?"Configure your roles and work queue here.":"Available, empty interior. No assigned agents or work.";
+ $("#officeTitle").textContent=p?.buildingId==="actual-abu-main"?"Abu Dhabi Plaza / Floor "+activeFloor:o?.name||p?.label||"Available office";$("#officeDesc").textContent=o?"Configure your roles and work queue here.":"Available, empty interior. No assigned agents or work.";
  $("#roomControls").innerHTML=(officeStage?.suite?.rooms||[]).map((_,i)=>'<button data-room="'+i+'">Room '+(i+1)+'</button>').join("")+'<button data-step="left">←</button><button data-step="up">↑</button><button data-step="down">↓</button><button data-step="right">→</button><button data-office-zoom="in">+</button><button data-office-zoom="out">−</button><button data-office-home>Home</button>';
  const tasks=o?state.tasks.filter(t=>t.officeId===o.id):[];
  const related=p?sharedViews.filter(x=>x.parentOfficeId===p.id):[];const tower=p?.buildingId==="actual-abu-main"?select("Tower floor","towerFloor",towerFloors.map(f=>[String(f.floor),"Floor "+f.floor]),String(activeFloor)):"";$("#officeDetails").innerHTML=o?'<div class="row"><h2>Configured workspace</h2><p>'+(o.roles.length?o.roles.map(esc).join(" · "):"No roles assigned. Add only the roles you need.")+'</p><button data-edit-office="'+esc(o.id)+'">Edit office</button></div><div class="panelActions"><button class="accent" data-new-task="'+esc(o.id)+'">+ New task</button><button id="openQueueFromOffice">Work queue</button></div>'+ (tasks.map(taskCard).join("")||'<p class="empty">No assigned work</p>'):'<h2>Available suite</h2><p class="description">This original-style interior is intentionally empty. You may give it a name, add your own roles and create tasks.</p><div class="panelActions"><button class="accent" data-configure-preset="'+esc(p.id)+'">Configure this office</button></div><p class="empty">0 assigned roles · 0 tasks</p>';
  if(tower)$("#officeDetails").insertAdjacentHTML("afterbegin",tower);if(related.length)$("#officeDetails").insertAdjacentHTML("beforeend","<h3>Additional shared-location suites</h3>"+related.map(x=>"<div class=\"panelActions\"><button data-preset=\""+esc(x.id)+"\">Enter "+esc(x.label)+"</button></div>").join(""));
 }
-function city(){currentOffice=null;currentPreset=null;$("#publicOfficeView").hidden=true;document.body.classList.remove("office-open");render()}
-function openInterior(key){$("#publicOfficeView").hidden=false;document.body.classList.add("office-open");$("#inspector").classList.remove("open");if(!officeStage)officeStage=new EmptyOfficeStage($("#scene"),suites);officeStage.showOffice(suites[key]?key:"workplace")}
-function enterAvailable(id){if(id&&typeof id==="object"){const choice=available.find(a=>a.buildingId===id.id);id=choice?.id}const p=available.find(a=>a.id===id);if(!p)return;currentPreset=p;activeFloor=1;const o=state.offices.find(a=>a.presetId===p.id);currentOffice=o?.id||null;openInterior(p.buildingId==="actual-abu-main"?(towerFloors[0]?.layout||p.layout):(p.suiteKey||p.layout));renderOffice()}
+function city(){if(towerActive){return openTower(true)}currentOffice=null;currentPreset=null;$("#publicOfficeView").hidden=true;document.body.classList.remove("office-open");render()}
+function openInterior(key){$("#backCity").textContent="Back to district";$("#publicOfficeView").hidden=false;document.body.classList.add("office-open");$("#inspector").classList.remove("open");if(!officeStage)officeStage=new EmptyOfficeStage($("#scene"),suites);officeStage.showOffice(suites[key]?key:"workplace")}
+function enterAvailable(id){if(id&&typeof id==="object"){const choice=available.find(a=>a.buildingId===id.id);id=choice?.id}const p=available.find(a=>a.id===id);if(!p)return;if(p.buildingId==="actual-abu-main"){openTower();return}currentPreset=p;activeFloor=1;const o=state.offices.find(a=>a.presetId===p.id);currentOffice=o?.id||null;openInterior(p.buildingId==="actual-abu-main"?(towerFloors[0]?.layout||p.layout):(p.suiteKey||p.layout));renderOffice()}
 function enter(id){const o=state.offices.find(a=>a.id===id);if(!o)return;if(o.presetId&&available.some(p=>p.id===o.presetId)){enterAvailable(o.presetId);return}currentPreset=null;currentOffice=o.id;openInterior(o.layout);renderOffice()}
 function editOffice(id=null,preset=null){
  const o=state.offices.find(x=>x.id===id)||{},p=preset||available.find(x=>x.id===o.presetId)||null,buildingId=p?.buildingId||o.buildingId||selected?.id||null;
@@ -72,10 +72,47 @@ document.addEventListener("click",async e=>{
 $("#newOffice").onclick=$("#newOfficeSide").onclick=()=>editOffice();
 document.addEventListener("change",e=>{if(e.target.name==="towerFloor"){const f=towerFloors.find(x=>x.floor===Number(e.target.value));if(f){activeFloor=f.floor;officeStage.showOffice(f.layout);renderOffice()}}});$("#queue").onclick=queue;$("#settings").onclick=editSettings;$("#backCity").onclick=city;$("#closeInspector").onclick=()=>$("#inspector").classList.remove("open");
 function clock(){const e=$("#clock");if(e)e.textContent=new Intl.DateTimeFormat("en-GB",{timeZone:"Asia/Almaty",hour:"2-digit",minute:"2-digit",second:"2-digit"}).format(new Date())}clock();setInterval(clock,1000);
+
+let towerActive=false,towerBusy=false,towerYaw=-.53,towerSaved=null,tower3d=null,towerContext=null;
+async function openTower(returning=false){
+ if(towerBusy)return;towerBusy=true;
+ if(!returning){activeFloor=1;towerYaw=-.53;towerSaved={...stage.camera};}
+ towerActive=true;
+ $("#publicOfficeView").hidden=true;$("#inspector").classList.remove("open");
+ if(!returning&&!matchMedia("(prefers-reduced-motion: reduce)").matches){
+  const b=map.buildings.find(x=>x.id==="actual-abu-main"),c=stage.camera,a=c.yaw*Math.PI/180,e=c.elev*Math.PI/180,dx=b.center[0]-c.cx,dy=b.center[1]-c.cy,p=[600+c.scale*(Math.cos(a)*dx-Math.sin(a)*dy),389-c.scale*(Math.sin(a)*dx+Math.cos(a)*dy)*Math.sin(e)-150*c.scale*Math.cos(e)];
+  const motion=stage.world.animate([{transform:"translate(0px,0px) scale(1)"},{transform:"translate("+(-(p[0]-600)*3)+"px,"+(-(p[1]-380)*3)+"px) scale(3)"}],{duration:550,easing:"cubic-bezier(.55,.05,.22,1)",transformOrigin:"600px 380px"});
+  await motion.finished.catch(()=>{});motion.cancel();
+ }
+ document.body.classList.add("office-open");$("#publicTowerView").hidden=false;renderTower();
+ try {
+  const probe=document.createElement("canvas"),gl=probe.getContext("webgl2");if(gl){gl.getExtension("WEBGL_lose_context")?.loseContext();const mod=await import("./neutral-tower-inspection.js?v=abu-click-2");towerContext=towerContext||await fetch("./neutral-tower-context.json?v=abu-click-2").then(r=>r.json());mod.mountDiamond($("#towerModel"),{...towerContext,selected:activeFloor-1,onFloor:n=>selectTower(n+1),onEnter:()=>enterTowerFloor(),floorLayouts:towerFloors,suites});tower3d=mod;$("#towerFallbackControls").hidden=true;$("#towerModel").dataset.renderer="webgl"; }
+ }catch(e){tower3d?.disposeDiamond();tower3d=null;$("#towerModel").dataset.renderer="svg";renderTower();}
+ towerBusy=false;
+}
+function renderTower(){
+ const b=map.buildings.find(x=>x.id==="actual-abu-main"),base=map.buildings.find(x=>x.id==="actual-abu-podium"),cx=b.center[0],cy=b.center[1],a=towerYaw,e=.27,scale=1.45,proj=(p,z)=>{let x=p[0]-cx,y=p[1]-cy;return [330+scale*(x*Math.cos(a)-y*Math.sin(a)),520-scale*((x*Math.sin(a)+y*Math.cos(a))*Math.sin(e)+z*Math.cos(e))]},poly=pts=>pts.map(q=>q.map(x=>x.toFixed(2)).join(",")).join(" "),ring=b.outer.slice(0,-1),floorH=(310.8-base.height-7.2)/75;
+ let svg='<svg viewBox="0 0 660 600" role="group" aria-label="Interactive 75-floor tower model"><defs><linearGradient id="towerGlass"><stop stop-color="#18384f"/><stop offset="1" stop-color="#7399b5"/></linearGradient></defs>';
+ const comps=map.buildings.filter(x=>x.planKind?.startsWith("abu")&&x.id!==b.id);
+ for(const q of comps){let r=q.outer.slice(0,-1);for(let i=0;i<r.length;i++){let u=r[i],v=r[(i+1)%r.length];svg+='<polygon points="'+poly([proj(u,0),proj(v,0),proj(v,q.height),proj(u,q.height)])+'" fill="#304955" stroke="#58717b" stroke-width=".3"/>'}svg+='<polygon points="'+poly(r.map(p=>proj(p,q.height)))+'" fill="#526777"/>';}
+ for(let i=0;i<75;i++){let z=base.height+i*floorH,selected=i+1===activeFloor;let edges=ring.map((u,j)=>{let v=ring[(j+1)%ring.length];return {u,v,d:(proj(u,z)[1]+proj(v,z)[1])/2}}).sort((x,y)=>x.d-y.d);svg+='<g data-tower-floor="'+(i+1)+'" role="button" tabindex="0" aria-label="Select floor '+(i+1)+'" class="'+(selected?'selected':'')+'">';for(const {u,v} of edges){svg+='<polygon points="'+poly([proj(u,z),proj(v,z),proj(v,z+floorH),proj(u,z+floorH)])+'" fill="'+(selected?'#d7b877':'url(#towerGlass)')+'" stroke="'+(selected?'#fff0b0':'#7894a5')+'" stroke-width=".35"/>'}svg+='</g>'}
+ svg+='<polygon points="'+poly(ring.map(p=>proj(p,310.8)))+'" fill="#9bafb9"/><text x="330" y="584" text-anchor="middle" fill="#b2c5cc" font-size="12">Abu Dhabi Plaza · 310.8 m / 75 floors</text></svg>';
+ if(!tower3d){$("#towerModel").innerHTML=svg;$("#towerModel").dataset.renderer="svg";$("#towerFallbackControls").hidden=false;}
+ $("#towerFloorPick").value=String(activeFloor);$("#towerFloorGrid").innerHTML=Array.from({length:75},(_,i)=>75-i).map(n=>'<button data-floor-button="'+n+'" aria-pressed="'+(n===activeFloor)+'">'+n+'</button>').join("");$("#towerFloorInfo").textContent="Floor "+activeFloor+" / 75 · Empty illustrative workspace";$("#towerEnter").textContent="Enter floor "+activeFloor;
+}
+function selectTower(n){activeFloor=Math.max(1,Math.min(75,Number(n)||1));tower3d?.selectDiamondFloor(activeFloor-1);renderTower()}
+function closeTower(){tower3d?.disposeDiamond();tower3d=null;towerActive=false;$("#publicTowerView").hidden=true;$("#publicOfficeView").hidden=true;document.body.classList.remove("office-open");currentPreset=null;currentOffice=null;if(towerSaved){stage.camera={...towerSaved};stage.render();towerSaved=null;}render()}
+async function enterTowerFloor(){if(towerBusy)return;towerBusy=true;const f=towerFloors.find(x=>x.floor===activeFloor),p=available.find(x=>x.buildingId==="actual-abu-main");if(!p||!f){towerBusy=false;return}if(tower3d){await tower3d.flyDiamondFloor();tower3d.disposeDiamond();tower3d=null;}else if(!matchMedia("(prefers-reduced-motion: reduce)").matches){const g=$("#towerModel svg");const motion=g.animate([{transform:"scale(1)"},{transform:"scale(3)",opacity:.1}],{duration:450,easing:"ease-in",transformOrigin:"50% "+(100-(activeFloor/75)*78)+"%"});await motion.finished.catch(()=>{});motion.cancel()}
+ currentPreset=p;currentOffice=state.offices.find(a=>a.presetId===p.id)?.id||null;$("#publicTowerView").hidden=true;openInterior(f.layout);renderOffice();$("#backCity").textContent="Back to Abu Dhabi Plaza";towerBusy=false;
+}
+$("#towerFloorPick").innerHTML=Array.from({length:75},(_,i)=>'<option value="'+(i+1)+'">Floor '+(i+1)+'</option>').join("");
+$("#towerFloorPick").onchange=e=>selectTower(e.target.value);$("#towerFloorGrid").onclick=e=>{const f=e.target.closest("[data-floor-button]");if(f)selectTower(f.dataset.floorButton)};$("#towerModel").onclick=e=>{const g=e.target.closest("[data-tower-floor]");if(g)selectTower(g.dataset.towerFloor)};$("#towerModel").onkeydown=e=>{const g=e.target.closest("[data-tower-floor]");if(g&&(e.key==="Enter"||e.key===" ")){e.preventDefault();selectTower(g.dataset.towerFloor)}};$("#towerRotateLeft").onclick=()=>{towerYaw-=.25;renderTower()};$("#towerRotateRight").onclick=()=>{towerYaw+=.25;renderTower()};$("#towerEnter").onclick=enterTowerFloor;$("#towerBack").onclick=closeTower;
+document.addEventListener("keydown",e=>{if(e.key==="Escape"&&towerActive&&!towerBusy){if($("#publicTowerView").hidden)openTower(true);else closeTower()}});
+
 (async()=>{try{
  [physicalAvailable,suites,towerFloors,sharedViews]=await Promise.all(["./available-offices.json","./suite-geometry.json","./tower-floors.json","./shared-office-views.json"].map(url=>fetch(url).then(r=>{if(!r.ok)throw Error("Office template unavailable");return r.json()})));
  available=[...physicalAvailable,...sharedViews];
- await refresh();stage=new ExactMap({onSelect:r=>{selected=r;renderBuilding();showInspector()},onOffice:enterAvailable,offices:physicalAvailable});map=await stage.loadMap();
+ await refresh();stage=new ExactMap({onSelect:r=>{selected=r;renderBuilding();showInspector()},onOffice:enterAvailable,onTower:()=>openTower(),offices:physicalAvailable});map=await stage.loadMap();
  const links=map.landmarks||[{id:"w454857501",name:"Nur Alem - EXPO"},...map.buildings.filter(b=>b.name).map(b=>({id:b.id,name:b.name}))];map.landmarks=links;$("#landmarks").innerHTML=[...new Map(links.map(l=>[l.name,l])).values()].map(l=>'<button data-landmark="'+esc(l.id)+'">'+esc(l.name)+'</button>').join("");
  $("#maplabel").textContent="ASTANA / "+map.buildings.length.toLocaleString()+" RECORDS";
  $("#brandHome").onclick=()=>stage.home?.();
