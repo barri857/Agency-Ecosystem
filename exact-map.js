@@ -1,5 +1,5 @@
-import {terrainRenderer} from './exact-terrain.js';
-import {exactBuildingRenderer} from './exact-building-renderer.js';
+import {terrainRenderer} from './exact-terrain.js?v=4cd0110';
+import {exactBuildingRenderer} from './exact-building-renderer.js?v=4cd0110';
 const NS='http://www.w3.org/2000/svg', $=s=>document.querySelector(s);
 const ring=a=>{let b=[...a];if(b.length>1&&b[0][0]===b.at(-1)[0]&&b[0][1]===b.at(-1)[1])b.pop();return b;};
 const signed=a=>a.reduce((s,p,i)=>s+p[0]*a[(i+1)%a.length][1]-a[(i+1)%a.length][0]*p[1],0);
@@ -7,7 +7,7 @@ const inside=(x,y,a)=>{let c=false;for(let i=0,j=a.length-1;i<a.length;j=i++){co
 const pt=a=>a.map(n=>Number(n.toFixed(2))).join(','), circle=(cx,cy,r,n=80)=>Array.from({length:n},(_,i)=>[cx+r*Math.cos(2*Math.PI*i/n),cy+r*Math.sin(2*Math.PI*i/n)]);
 export class ExactMap {
  constructor({onSelect=()=>{},onOffice=()=>{},offices=[]}={}){this.onSelect=onSelect;this.onOffice=onOffice;this.offices=offices;this.world=$('#world');this.svg=$('#cityMap');this.camera={yaw:14,elev:43,scale:.089,cx:-900,cy:3400,focus:'overview'};this.zoomFactor=1;this.panX=0;this.panY=0;this.moved=false;this.renderQueued=false;this.dragMode='orbit';this.wheelMode='zoom';this.bind();}
- async loadMap(){this.geo=await (await fetch('./exact-render-list-plus.json')).json();this.buildings=this.geo.buildings;this.byGeo=new Map(this.buildings.map(b=>[b.id,b]));this.byGeo.set('w454857501',{id:'w454857501',outer:this.geo.sphere.baseOuter,holes:[],center:this.geo.sphere.center,height:6,main:true,archStyle:{wall:'#a99e86',roof:'#526a7b',glass:'#394d61',accent:'#dedbd0',kind:'expo-pavilion'}});this.camera={...this.geo.camera.overview};this.render();return this.geo;}
+ async loadMap(){this.geo=await (await fetch('./exact-render-list-plus.json?v=4cd0110')).json();this.buildings=this.geo.buildings;this.byGeo=new Map(this.buildings.map(b=>[b.id,b]));this.byGeo.set('w454857501',{id:'w454857501',outer:this.geo.sphere.baseOuter,holes:[],center:this.geo.sphere.center,height:6,main:true,archStyle:{wall:'#a99e86',roof:'#526a7b',glass:'#394d61',accent:'#dedbd0',kind:'expo-pavilion'}});this.camera={...this.geo.camera.overview};this.render();return this.geo;}
  queue(){if(this.renderQueued)return;this.renderQueued=true;requestAnimationFrame(()=>{this.renderQueued=false;this.render();});}
  bind(){
   const pointers=new Map();let gesture=null;

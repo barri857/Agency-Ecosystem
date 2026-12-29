@@ -15,7 +15,7 @@ export async function api(url,b){
  if(url==="/api/reset"){state=initial();save();return structuredClone(state)}
  if(url==="/api/settings"){const owner=exact(b.ownerLabel,80),coordinator=exact(b.coordinatorLabel,80);Object.assign(state,{ownerLabel:owner,coordinatorLabel:coordinator})}
  else if(url==="/api/offices"){
-   const preset=b.presetId?(await Promise.all(["./available-offices.json","./shared-office-views.json"].map(async u=>(await fetch(u)).json()))).flat().find(x=>x.id===b.presetId):null;if(b.presetId&&!preset)fail("Unknown available office");if(preset?(b.layout!==preset.layout||b.buildingId!==preset.buildingId):!layouts.has(b.layout))fail("Unknown layout or building");
+   const preset=b.presetId?(await Promise.all(["./available-offices.json?v=4cd0110","./shared-office-views.json?v=4cd0110"].map(async u=>(await fetch(u)).json()))).flat().find(x=>x.id===b.presetId):null;if(b.presetId&&!preset)fail("Unknown available office");if(preset?(b.layout!==preset.layout||b.buildingId!==preset.buildingId):!layouts.has(b.layout))fail("Unknown layout or building");
    const office=b.id?find(state.offices,b.id):{id:id(),createdAt:now()};if(b.presetId&&state.offices.some(x=>x.presetId===b.presetId&&x.id!==office.id))fail("This available office is already configured");
    if(!Array.isArray(b.roles)||b.roles.length>40)fail("Invalid roles");
    Object.assign(office,{name:exact(b.name,80),layout:b.layout,buildingId:b.buildingId||null,presetId:b.presetId||null,roles:[...new Set(b.roles.map(x=>exact(x,80)))],updatedAt:now()});

@@ -1,5 +1,5 @@
 import * as T from "./vendor/three/three.module.js";
-import {Stage} from "./scene.js";
+import {Stage} from "./scene.js?v=4cd0110";
 const clamp=(x,a,b)=>Math.max(a,Math.min(b,x)),vec=(x,y,z)=>new T.Vector3(x,y,z);
 class MeshProjection {
  constructor(old){const canvas=old.cloneNode();old.replaceWith(canvas);this.canvas=canvas;this.ctx=canvas.getContext("2d");this.camera=new T.PerspectiveCamera(48,1,.25,52000);this.target=vec(0,0,0);this.radius=45;this.yaw=.6;this.elev=.92;this.faces=[];this.mode="office";this.drag=null;this.suite=null;

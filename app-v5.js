@@ -1,10 +1,10 @@
-import {ExactMap} from "./exact-map.js";
-import {EmptyOfficeStage} from "./empty-office-stage.js";
+import {ExactMap} from "./exact-map.js?v=4cd0110";
+import {EmptyOfficeStage} from "./empty-office-stage.js?v=4cd0110";
 const $=s=>document.querySelector(s),esc=x=>String(x??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 let state,stage,map,officeStage,suites,towerFloors=[],activeFloor=1,physicalAvailable=[],sharedViews=[],available=[],selected=null,currentOffice=null,currentPreset=null,submit=null;
 const layouts=[["workplace","Workplace suite"],["studio","Studio suite"],["library","Library suite"],["meeting","Meeting suite"],["laboratory","Laboratory suite"],["open","Radial suite"],["training","Performance suite"],["seminar","Seminar suite"]];
 
-import {api} from "./demo-api.js";
+import {api} from "./demo-api.js?v=4cd0110";
 function toast(t){let e=$("#toast");e.textContent=t;e.classList.add("active");clearTimeout(toast.timer);toast.timer=setTimeout(()=>e.classList.remove("active"),5000)}
 function formField(label,name,value="",opts=""){return `<label>${esc(label)}<input name="${esc(name)}" value="${esc(value)}" ${opts}></label>`}
 function textArea(label,name,value="",rows=4){return `<label>${esc(label)}<textarea name="${esc(name)}" rows="${rows}">${esc(value)}</textarea></label>`}
@@ -75,7 +75,7 @@ $("#resetDemo").onclick=async()=>{if(confirm("Reset the browser workspace and re
 document.addEventListener("change",e=>{if(e.target.name==="towerFloor"){const f=towerFloors.find(x=>x.floor===Number(e.target.value));if(f){activeFloor=f.floor;officeStage.showOffice(f.layout);renderOffice()}}});$("#queue").onclick=queue;$("#settings").onclick=editSettings;$("#backCity").onclick=city;$("#closeInspector").onclick=()=>$("#inspector").classList.remove("open");
 function clock(){const e=$("#clock");if(e)e.textContent=new Intl.DateTimeFormat("en-GB",{timeZone:"Asia/Almaty",hour:"2-digit",minute:"2-digit",second:"2-digit"}).format(new Date())}clock();setInterval(clock,1000);
 (async()=>{try{
- [physicalAvailable,suites,towerFloors,sharedViews]=await Promise.all(["./available-offices.json","./suite-geometry.json","./tower-floors.json","./shared-office-views.json"].map(url=>fetch(url).then(r=>{if(!r.ok)throw Error("Office template unavailable");return r.json()})));
+ [physicalAvailable,suites,towerFloors,sharedViews]=await Promise.all(["./available-offices.json?v=4cd0110","./suite-geometry.json?v=4cd0110","./tower-floors.json?v=4cd0110","./shared-office-views.json?v=4cd0110"].map(url=>fetch(url).then(r=>{if(!r.ok)throw Error("Office template unavailable");return r.json()})));
  available=[...physicalAvailable,...sharedViews];
  await refresh();stage=new ExactMap({onSelect:r=>{selected=r;renderBuilding();showInspector()},onOffice:enterAvailable,offices:physicalAvailable});map=await stage.loadMap();
  const links=map.landmarks||[{id:"w454857501",name:"Nur Alem - EXPO"},...map.buildings.filter(b=>b.name).map(b=>({id:b.id,name:b.name}))];map.landmarks=links;$("#landmarks").innerHTML=[...new Map(links.map(l=>[l.name,l])).values()].map(l=>'<button data-landmark="'+esc(l.id)+'">'+esc(l.name)+'</button>').join("");
