@@ -1,4 +1,5 @@
 import {Stage} from "./scene.js";
+import {PlanStage} from "./plan-stage.js";
 const $=s=>document.querySelector(s),esc=x=>String(x??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 let state,stage,map,selected=null,currentOffice=null,submit=null;
 const layouts=[["workplace","Workplace suite"],["studio","Studio suite"],["library","Library suite"],["meeting","Meeting suite"],["laboratory","Laboratory suite"],["open","Radial suite"],["training","Performance suite"],["seminar","Seminar suite"]];
@@ -67,5 +68,5 @@ document.addEventListener("click",async e=>{
 $("#newOffice").onclick=$("#newOfficeSide").onclick=()=>editOffice();
 $("#resetDemo").onclick=async()=>{if(confirm("Reset this browser demo to the fictional example?")){await api("/api/reset",{});selected=null;if(stage)city();await refresh();toast("Demo reset")}};$("#queue").onclick=queue;$("#settings").onclick=editSettings;$("#backCity").onclick=city;
 $("#home").onclick=()=>stage?.home();$("#zoomIn").onclick=()=>stage?.zoom(.72);$("#zoomOut").onclick=()=>stage?.zoom(1.4);
-(async()=>{try{await refresh();stage=new Stage($("#scene"),r=>{selected=r;renderBuilding()});map=await stage.loadMap();$("#landmarks").innerHTML=map.landmarks.map(l=>`<button data-landmark="${esc(l.id)}">${esc(l.name)}</button>`).join("");$("#maplabel").textContent=`ASTANA · ${map.buildings.length.toLocaleString()} MAPPED FOOTPRINTS`;}
+(async()=>{try{await refresh();const pick=r=>{selected=r;renderBuilding()};const probe=document.createElement("canvas");if(probe.getContext("webgl2")){try{stage=new Stage($("#scene"),pick)}catch{stage=new PlanStage($("#scene"),pick)}}else{stage=new PlanStage($("#scene"),pick)};if(stage.fallback){$(".under").textContent="2D compatibility view · Drag to pan · Wheel or +/− to zoom · Select a building";$(".demo-banner").firstChild.textContent="Interactive sample (2D compatibility view)"}map=await stage.loadMap();$("#landmarks").innerHTML=map.landmarks.map(l=>`<button data-landmark="${esc(l.id)}">${esc(l.name)}</button>`).join("");$("#maplabel").textContent=`ASTANA · ${map.buildings.length.toLocaleString()} MAPPED FOOTPRINTS`;}
 catch(e){toast("Map unavailable: "+e.message);$("#maplabel").textContent="3D map unavailable"}})();
