@@ -4,6 +4,10 @@ A local-first, interactive 3D workspace template for organizing your own AI-assi
 
 **Start empty. Customize everything. Keep your work local.**
 
+## [Open the live interactive demo](https://barri857.github.io/Agency-Ecosystem/)
+
+Try the real geographic map, navigate the office suite, add roles and tasks, approve scope, submit a fictional result, and accept it in the browser. No downloads, server, account, or payment required. WebGL2 enables the original 3D scene; browsers without it receive an interactive compatibility map and an illustrative suite plan. Demo changes stay in browser storage; reset the sample whenever you like. Do not enter sensitive data. No AI agents, credentials, or external connections are exposed; use the local edition below for actual authorized work. The deployed static source is in the [gh-pages branch](https://github.com/barri857/Agency-Ecosystem/tree/gh-pages).
+
 - 6,685 geographic building footprints, streets, green areas, water, trees and selected reference-informed silhouettes.
 - Eight reusable 3D office layouts: workplace, studio, library, meeting, laboratory, open-plan, training and seminar.
 - User-defined offices, roles and tasks, with explicit approval gates and dependencies.
