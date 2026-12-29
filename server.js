@@ -2,8 +2,9 @@
 const http=require("node:http"),fs=require("node:fs"),path=require("node:path"),crypto=require("node:crypto");
 const root=__dirname,publicDir=path.join(root,"public"),dataDir=path.resolve(process.env.AGENCY_DATA_DIR||path.join(root,".workspace")),store=path.join(dataDir,"workspace.json");
 const host="127.0.0.1",port=Number(process.env.AGENCY_PORT||8847);
-const allowed=new Map([["/","index.html"],["/index.html","index.html"],["/style.css","style.css"],["/app.js","app.js"],["/scene.js","scene.js"],["/projected-stage.js","projected-stage.js"],["/plan-stage.js","plan-stage.js"],["/public-facade.js","public-facade.js"],["/map-data.json","map-data.json"],["/suite-geometry.json","suite-geometry.json"],["/vendor/three/three.module.js","vendor/three/three.module.js"],["/vendor/three/three.core.js","vendor/three/three.core.js"],["/vendor/three/LICENSE","vendor/three/LICENSE"]]);
-const mappedIds=new Set(JSON.parse(fs.readFileSync(path.join(publicDir,"map-data.json"),"utf8")).buildings.map(b=>b.id));
+const allowed=new Map([["/","index.html"],["/index.html","index.html"],["/style.css","style.css"],["/app.js","app.js"],["/scene.js","scene.js"],["/exact-map.js","exact-map.js"],["/exact-building-renderer.js","exact-building-renderer.js"],["/exact-terrain.js","exact-terrain.js"],["/empty-office-stage.js","empty-office-stage.js"],["/available-offices.json","available-offices.json"],["/shared-office-views.json","shared-office-views.json"],["/tower-floors.json","tower-floors.json"],["/exact-render-list-plus.json","exact-render-list-plus.json"],["/suite-geometry.json","suite-geometry.json"],["/vendor/three/three.module.js","vendor/three/three.module.js"],["/vendor/three/three.core.js","vendor/three/three.core.js"],["/vendor/three/LICENSE","vendor/three/LICENSE"]]);
+const mappedIds=new Set(JSON.parse(fs.readFileSync(path.join(publicDir,"exact-render-list-plus.json"),"utf8")).buildings.map(b=>b.id));
+const presetOffices=[...JSON.parse(fs.readFileSync(path.join(publicDir,"available-offices.json"),"utf8")),...JSON.parse(fs.readFileSync(path.join(publicDir,"shared-office-views.json"),"utf8"))];for(const p of presetOffices)mappedIds.add(p.buildingId);const presets=new Map(presetOffices.map(p=>[p.id,p]));
 const layouts=new Set(["workplace","studio","library","meeting","laboratory","open","training","seminar"]);
 const statuses=new Set(["Queued","Dispatched","In progress","Review","Blocked","Done"]);
 let state={version:1,revision:0,ownerLabel:"Owner / CEO",coordinatorLabel:"Coordinator",offices:[],tasks:[],events:[],updatedAt:null};
@@ -44,10 +45,10 @@ async function api(req,res,u){
  }
  if(u.pathname==="/api/offices"){
   let o=b.id?byId(state.offices,b.id):{id:crypto.randomUUID(),createdAt:now()};
-  if(!layouts.has(b.layout))fail("Unknown layout");
+  const preset=b.presetId?presets.get(b.presetId):null;if(b.presetId&&!preset)fail("Unknown available office");if(preset?(b.layout!==preset.layout||b.buildingId!==preset.buildingId):!layouts.has(b.layout))fail("Unknown layout or building");if(preset&&state.offices.some(x=>x.presetId===preset.id&&x.id!==o.id))fail("This available office is already configured",409);
   if(b.buildingId!==null&&b.buildingId!==undefined&&(typeof b.buildingId!=="string"||!mappedIds.has(b.buildingId)))fail("Unknown geometry key");
   if(b.roles&&(!Array.isArray(b.roles)||b.roles.length>40))fail("Invalid roles");
-  Object.assign(o,{name:exact(b.name,80),layout:b.layout,buildingId:b.buildingId||null,roles:[...new Set((b.roles||[]).map(x=>exact(x,80)))],updatedAt:now()});
+  Object.assign(o,{name:exact(b.name,80),layout:b.layout,buildingId:b.buildingId||null,presetId:preset?.id||null,roles:[...new Set((b.roles||[]).map(x=>exact(x,80)))],updatedAt:now()});
   if(!b.id)state.offices.push(o);save();return out(res,200,{office:o,state:publicState()})
  }
  if(u.pathname==="/api/tasks"){

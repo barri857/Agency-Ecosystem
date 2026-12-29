@@ -6,10 +6,10 @@ A local-first, interactive 3D workspace template for organizing your own AI-assi
 
 ## [Open the live interactive demo](https://barri857.github.io/Agency-Ecosystem/)
 
-Try the real geographic map, navigate the office suite, add roles and tasks, approve scope, submit a fictional result, and accept it in the browser. No downloads, server, account, or payment required. The city uses the original-style interactive projected architectural renderer, including detailed Expo and Khan Shatyr forms. WebGL2 is optional for 3D office interiors; browsers without it receive an illustrative suite plan. Demo changes stay in browser storage; reset the sample whenever you like. Do not enter sensitive data. No AI agents, credentials, or external connections are exposed; use the local edition below for actual authorized work. The deployed static source is in the [gh-pages branch](https://github.com/barri857/Agency-Ecosystem/tree/gh-pages).
+Open the near-original map, click a numbered available-office marker, enter its empty interior, configure your own roles, and optionally create and accept a manually submitted fictional task result in the browser. No downloads, server, account, or payment required. The city uses original projected geometry, detailed landmark render functions, camera and painter-order logic, not a separately approximated set of boxes. Empty office interiors use source-derived 3D furnishing meshes. WebGL2 enables GPU rendering; a software depth-buffer renderer draws those same meshes when WebGL2 is unavailable. Demo changes stay in browser storage; reset the sample whenever you like. Do not enter sensitive data. No AI agents, credentials, or external connections are exposed; use the local edition below for actual authorized work. The deployed static source is in the [gh-pages branch](https://github.com/barri857/Agency-Ecosystem/tree/gh-pages).
 
-- 6,740 geographic and source-modeled building records (405 architectural references), streets, green areas, water, trees and selected reference-informed silhouettes.
-- Eight reusable 3D office layouts: workplace, studio, library, meeting, laboratory, open-plan, training and seminar.
+- 6,741 exact public render-list records using original geographic/architectural geometry and painter ordering, streets, green areas, water, trees and selected reference-informed silhouettes.
+- 57 directly selectable empty office locations, 10 additional shared-location views, and a 75-floor tower selector. 42 source-derived empty furnishing layouts plus eight customizable neutral templates.
 - User-defined offices, roles and tasks, with explicit approval gates and dependencies.
 - A durable local task register, worker claims and leases, progress records, results and owner review.
 - Provider-independent command-line bridge for a compatible AI assistant, with no paid service or background AI runtime bundled.
@@ -28,12 +28,12 @@ Open [http://127.0.0.1:8847](http://127.0.0.1:8847) in your browser. On Windows,
 
 ### Create your first office
 
-1. Use the map to select a building, or create an unassigned office.
+1. Use a numbered available-office pin to enter its empty existing interior, or select a building and create a new unassigned office.
 2. Choose a reusable suite layout, give the office a name, and add the desired role labels.
 3. Open the office, place a task in its work queue, and set any upstream dependencies or required owner approval.
 4. Complete the task manually, or assign it to an AI assistant that has authorized access to the local folder.
 
-No offices, role assignments, tasks or activity records exist on a clean startup. The interface does not imply any real association between an organization and a mapped property.
+No personal offices, role assignments, tasks or activity records exist on a clean startup. The existing empty illustrated interior locations are available to configure. The interface does not imply any real association between an organization and a mapped property.
 
 ## Give it to your AI assistant
 
@@ -80,4 +80,4 @@ The original application code is distributed under the [MIT License](LICENSE). M
 
 Geographic data: (c) [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), derived database under [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/). Also contains modified Copernicus Sentinel data (2026), acknowledged in [DATA-NOTICE.md](DATA-NOTICE.md). Three.js 0.180.0 is bundled under its own [MIT notice](public/vendor/three/LICENSE).
 
-The [public architecture source notes](ARCHITECTURE-SOURCES.md) document selected references and limitations. The city is a source-informed geographic visualization, not a survey, cadastral system, live map service or certified architectural model. Building heights, facade details and interiors are approximate; the reusable interiors are not actual surveyed floor plans. No original owner records, private documents, developer renders or proprietary reference photos are included.
+The [public architecture source notes](ARCHITECTURE-SOURCES.md) document selected references and limitations. The city preserves public geometry and original architectural rendering logic with generic office markers and neutral labels; minor visual differences such as trees, shadows, and timing may remain. The city is a source-informed geographic visualization, not a survey, cadastral system, live map service or certified architectural model. Building heights, facade details and interiors are approximate; the reusable interiors are not actual surveyed floor plans. No original owner records, private documents, developer renders or proprietary reference photos are included.

@@ -1,0 +1,31 @@
+import * as T from "./vendor/three/three.module.js";
+import {Stage} from "./scene.js";
+const clamp=(x,a,b)=>Math.max(a,Math.min(b,x)),vec=(x,y,z)=>new T.Vector3(x,y,z);
+class MeshProjection {
+ constructor(old){const canvas=old.cloneNode();old.replaceWith(canvas);this.canvas=canvas;this.ctx=canvas.getContext("2d");this.camera=new T.PerspectiveCamera(48,1,.25,52000);this.target=vec(0,0,0);this.radius=45;this.yaw=.6;this.elev=.92;this.faces=[];this.mode="office";this.drag=null;this.suite=null;
+ canvas.addEventListener("pointerdown",e=>{canvas.setPointerCapture(e.pointerId);this.drag={x:e.clientX,y:e.clientY,pan:e.button===2||e.shiftKey}});
+ canvas.addEventListener("pointermove",e=>{if(!this.drag)return;let dx=e.clientX-this.drag.x,dy=e.clientY-this.drag.y;this.drag.x=e.clientX;this.drag.y=e.clientY;if(this.drag.pan){const s=this.radius/Math.max(1,canvas.clientWidth);this.target.x-=dx*s;this.target.z-=dy*s}else{this.yaw-=dx*.008;this.elev=clamp(this.elev+dy*.006,.16,1.48)}this.schedule()});
+ canvas.addEventListener("pointerup",()=>this.drag=null);canvas.addEventListener("pointercancel",()=>this.drag=null);canvas.addEventListener("contextmenu",e=>e.preventDefault());canvas.addEventListener("wheel",e=>{e.preventDefault();this.zoom(Math.exp(e.deltaY*.0013))},{passive:false});this.observer=new ResizeObserver(()=>this.schedule());this.observer.observe(canvas);
+ }
+ showOffice(layout){this.suite=this.suites[layout];if(!this.suite)throw Error("Office geometry unavailable");const object=new T.ObjectLoader().parse(this.suite.scene);object.updateMatrixWorld(true);const faces=[];object.traverseVisible(mesh=>{if(!mesh.isMesh||!mesh.geometry?.attributes?.position)return;const pos=mesh.geometry.attributes.position,idx=mesh.geometry.index,mats=Array.isArray(mesh.material)?mesh.material:[mesh.material],count=idx?idx.count:pos.count,read=i=>new T.Vector3().fromBufferAttribute(pos,idx?idx.getX(i):i).applyMatrix4(mesh.matrixWorld);let groups=mesh.geometry.groups||[];for(let i=0;i<count-2;i+=3){let material=mats[groups.find(g=>i>=g.start&&i<g.start+g.count)?.materialIndex||0]||mats[0];if(material?.visible===false||material?.opacity===0)continue;const a=read(i),b=read(i+1),c=read(i+2),n=b.clone().sub(a).cross(c.clone().sub(a)).normalize(),light=.65+.35*Math.max(0,n.dot(vec(-.4,.85,.3).normalize())),col=material?.color?.clone()||new T.Color("#8397a3");col.multiplyScalar(light);faces.push({a,b,c,color:col.getHex(),alpha:material?.transparent?Math.max(.05,Math.min(1,material.opacity??1)):1,double:material?.side===T.DoubleSide})}});this.faces=faces;this.home()}
+ schedule(){if(this.frame)return;this.frame=requestAnimationFrame(()=>{this.frame=0;this.render()})}
+ render(){if(!this.ctx||!this.suite||!this.canvas.clientWidth)return;const bounds=this.canvas.getBoundingClientRect(),W=Math.max(1,Math.round(bounds.width)),H=Math.max(1,Math.round(bounds.height)),d=Math.min(1,1100/W,800/H),w=Math.round(W*d),h=Math.round(H*d),canvas=this.canvas,g=this.ctx;if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h}
+ const image=g.createImageData(w,h),pixels=image.data,zbuf=new Float32Array(w*h);for(let i=0;i<pixels.length;i+=4){pixels[i]=21;pixels[i+1]=38;pixels[i+2]=49;pixels[i+3]=255}
+ const e=this.elev,a=this.yaw,R=this.radius,t=this.target;this.camera.position.set(t.x+R*Math.cos(e)*Math.sin(a),t.y+R*Math.sin(e),t.z+R*Math.cos(e)*Math.cos(a));this.camera.lookAt(t);this.camera.aspect=w/h;this.camera.updateProjectionMatrix();this.camera.updateMatrixWorld(true);let mat=new T.Matrix4().multiplyMatrices(this.camera.projectionMatrix,this.camera.matrixWorldInverse),view=this.camera.matrixWorldInverse,transparent=[];
+ const raster=(pts,col,alpha=1)=>{const [a,b,c]=pts,area=(b[0]-a[0])*(c[1]-a[1])-(b[1]-a[1])*(c[0]-a[0]);if(Math.abs(area)<.04)return;let x0=Math.max(0,Math.floor(Math.min(a[0],b[0],c[0]))),x1=Math.min(w-1,Math.ceil(Math.max(a[0],b[0],c[0]))),y0=Math.max(0,Math.floor(Math.min(a[1],b[1],c[1]))),y1=Math.min(h-1,Math.ceil(Math.max(a[1],b[1],c[1]))),R=col>>16&255,G=col>>8&255,B=col&255,ia=1/area;
+ for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++){let px=x+.5,py=y+.5,u=((b[0]-px)*(c[1]-py)-(b[1]-py)*(c[0]-px))*ia,v=((c[0]-px)*(a[1]-py)-(c[1]-py)*(a[0]-px))*ia,q=1-u-v;if(u<-.0001||v<-.0001||q<-.0001)continue;const z=u*a[2]+v*b[2]+q*c[2],i=y*w+x;if(z+1e-7<zbuf[i])continue;let o=i*4;if(alpha>=.999){zbuf[i]=z;pixels[o]=R;pixels[o+1]=G;pixels[o+2]=B}else{pixels[o]=Math.round(R*alpha+pixels[o]*(1-alpha));pixels[o+1]=Math.round(G*alpha+pixels[o+1]*(1-alpha));pixels[o+2]=Math.round(B*alpha+pixels[o+2]*(1-alpha))}}};
+ for(const f of this.faces){let pts=[f.a,f.b,f.c].map(v=>{let z=v.clone().applyMatrix4(view).z;if(z>-.25)return null;let p=v.clone().applyMatrix4(mat);return [w*(p.x+1)/2,h*(1-p.y)/2,-1/z]});if(pts.some(p=>!p))continue;const [u,v,x]=pts,s=(v[0]-u[0])*(x[1]-u[1])-(v[1]-u[1])*(x[0]-u[0]);if(!f.double&&s>0)continue;if(Math.abs(s)<.04||pts.every(p=>p[0]<0)||pts.every(p=>p[0]>w)||pts.every(p=>p[1]<0)||pts.every(p=>p[1]>h))continue;if(f.alpha<.999)transparent.push({pts,z:(u[2]+v[2]+x[2])/3,color:f.color,alpha:f.alpha});else raster(pts,f.color)}
+ transparent.sort((a,b)=>a.z-b.z);for(const f of transparent)raster(f.pts,f.color,f.alpha);g.putImageData(image,0,0);
+ } home(){this.target.set(0,0,0);this.radius=Math.max(...this.suite.dimensions)*1.25;this.yaw=.6;this.elev=.92;this.schedule()}
+ room(i){let r=this.suite.rooms[i];if(!r)return;this.target.set(r[0],0,r[1]);this.radius=13;this.elev=.63;this.schedule()}
+ move(x,z){this.target.x+=x;this.target.z+=z;this.schedule()}
+ zoom(f){this.radius=clamp(this.radius*f,3,105);this.schedule()}
+}
+export class EmptyOfficeStage{
+ constructor(canvas,suites){this.suites=suites;const probe=document.createElement("canvas");if(probe.getContext("webgl2")){try{this.renderer=new Stage(canvas,()=>{})}catch{this.renderer=new MeshProjection(canvas)}}else this.renderer=new MeshProjection(canvas);this.renderer.suites=suites}
+ showOffice(key){this.renderer.showOffice(key);this.suite=this.renderer.suite}
+ room(i){this.renderer.room(i)}
+ move(x,z){this.renderer.move(x,z)}
+ zoom(f){this.renderer.zoom(f)}
+ home(){this.renderer.home()}
+}
