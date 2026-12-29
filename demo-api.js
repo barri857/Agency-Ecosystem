@@ -1,11 +1,6 @@
-const key="agency-ecosystem-demo-v1", layouts=new Set(["workplace","studio","library","meeting","laboratory","open","training","seminar"]);
+const key="agency-ecosystem-demo-v2", layouts=new Set(["workplace","studio","library","meeting","laboratory","open","training","seminar"]);
 const now=()=>new Date().toISOString(), id=()=>crypto.randomUUID();
-function initial(){
- const time=now(), office=id(), task=id();
- return {version:1,revision:0,ownerLabel:"Demo owner",coordinatorLabel:"Example only",updatedAt:time,
- offices:[{id:office,name:"Example planning office",layout:"workplace",buildingId:null,roles:["Research lead","Project coordinator"],createdAt:time,updatedAt:time}],
- tasks:[{id:task,officeId:office,title:"Example: compare three project options",brief:"Fictional exercise. Review options for a sample project and return a recommendation.",assignee:"Research lead",priority:"Normal",approvalRequired:true,approved:false,dependencies:[],status:"Queued",result:"",lease:null,createdAt:time,updatedAt:time}],events:[]};
-}
+function initial(){return {version:1,revision:0,ownerLabel:"Workspace owner",coordinatorLabel:"Unassigned",updatedAt:now(),offices:[],tasks:[],events:[]}}
 let state;
 function load(){try{const saved=JSON.parse(localStorage.getItem(key));if(saved?.version===1&&Array.isArray(saved.offices)&&Array.isArray(saved.tasks)&&Array.isArray(saved.events))return saved}catch{}return initial()}
 state=load();
@@ -20,10 +15,10 @@ export async function api(url,b){
  if(url==="/api/reset"){state=initial();save();return structuredClone(state)}
  if(url==="/api/settings"){const owner=exact(b.ownerLabel,80),coordinator=exact(b.coordinatorLabel,80);Object.assign(state,{ownerLabel:owner,coordinatorLabel:coordinator})}
  else if(url==="/api/offices"){
-   if(!layouts.has(b.layout))fail("Unknown layout");
-   const office=b.id?find(state.offices,b.id):{id:id(),createdAt:now()};
+   const preset=b.presetId?(await Promise.all(["./available-offices.json","./shared-office-views.json"].map(async u=>(await fetch(u)).json()))).flat().find(x=>x.id===b.presetId):null;if(b.presetId&&!preset)fail("Unknown available office");if(preset?(b.layout!==preset.layout||b.buildingId!==preset.buildingId):!layouts.has(b.layout))fail("Unknown layout or building");
+   const office=b.id?find(state.offices,b.id):{id:id(),createdAt:now()};if(b.presetId&&state.offices.some(x=>x.presetId===b.presetId&&x.id!==office.id))fail("This available office is already configured");
    if(!Array.isArray(b.roles)||b.roles.length>40)fail("Invalid roles");
-   Object.assign(office,{name:exact(b.name,80),layout:b.layout,buildingId:b.buildingId||null,roles:[...new Set(b.roles.map(x=>exact(x,80)))],updatedAt:now()});
+   Object.assign(office,{name:exact(b.name,80),layout:b.layout,buildingId:b.buildingId||null,presetId:b.presetId||null,roles:[...new Set(b.roles.map(x=>exact(x,80)))],updatedAt:now()});
    if(!b.id)state.offices.push(office);
  }else if(url==="/api/tasks"){
    const t=b.id?find(state.tasks,b.id):{id:id(),status:"Queued",lease:null,result:"",createdAt:now()};
