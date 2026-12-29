@@ -1,0 +1,11 @@
+.workspace/
+*.tmp
+*.tmp-*
+*.log
+.env
+.env.*
+node_modules/
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db

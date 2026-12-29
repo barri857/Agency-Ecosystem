@@ -1,0 +1,9 @@
+{
+  "name": "agency-ecosystem",
+  "version": "0.1.0",
+  "private": true,
+  "license": "MIT",
+  "description": "Local-first 3D geographic workspaces and task coordination",
+  "scripts": {"start": "node server.js", "test": "node test.js"},
+  "engines": {"node": ">=20"}
+}
